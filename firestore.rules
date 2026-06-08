@@ -1,0 +1,122 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default catch-all security safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- REUSABLE SECURITY DEFINITIONS AND PRIMITIVES ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(ownerUid) {
+      return ownerUid == request.auth.uid;
+    }
+
+    // Hardened Schema Validator for Student profiles
+    function isValidStudent(data) {
+      return data.keys().hasAll(['id', 'name', 'avatar', 'passcode', 'parentPin', 'stars', 'coins', 'streak', 'screenTimeConsumed', 'screenTimeLimit', 'lastActive', 'createdAt', 'unlockedModules', 'favoriteModules', 'ownerUid'])
+        && data.keys().size() == 15
+        && data.id is string && data.id.size() <= 128
+        && data.name is string && data.name.size() <= 100
+        && data.avatar is string && data.avatar.size() <= 16
+        && data.passcode is string && data.passcode.matches('^[0-9]{4}$')
+        && data.parentPin is string && data.parentPin.matches('^[0-9]{4}$')
+        && data.stars is int && data.stars >= 0
+        && data.coins is int && data.coins >= 0
+        && data.streak is int && data.streak >= 0
+        && data.screenTimeConsumed is int && data.screenTimeConsumed >= 0
+        && data.screenTimeLimit is int && data.screenTimeLimit >= 0 && data.screenTimeLimit <= 60
+        && data.lastActive is string && data.lastActive.size() <= 60
+        && data.createdAt is string && data.createdAt.size() <= 60
+        && data.unlockedModules is list && data.unlockedModules.size() <= 100
+        && (data.unlockedModules.size() == 0 || data.unlockedModules[0] is string)
+        && data.favoriteModules is list && data.favoriteModules.size() <= 100
+        && (data.favoriteModules.size() == 0 || data.favoriteModules[0] is string)
+        && data.ownerUid is string && data.ownerUid == request.auth.uid;
+    }
+
+    // Hardened Schema Validator for Progress Completion Logs
+    function isValidProgress(data) {
+      return data.keys().hasAll(['id', 'studentId', 'moduleName', 'activityType', 'score', 'maxScore', 'timeSpent', 'completed', 'createdAt', 'ownerUid'])
+        && data.keys().size() == 10
+        && data.id is string && data.id.size() <= 128
+        && data.studentId is string && data.studentId.size() <= 128
+        && data.moduleName is string && data.moduleName.size() <= 100
+        && data.activityType is string && data.activityType in ['lesson', 'quiz', 'game']
+        && data.score is int && data.score >= 0
+        && data.maxScore is int && data.maxScore >= 0
+        && data.score <= data.maxScore
+        && (data.timeSpent is int || data.timeSpent is float) && data.timeSpent >= 0
+        && data.completed is bool
+        && data.createdAt is string && data.createdAt.size() <= 60
+        && data.ownerUid is string && data.ownerUid == request.auth.uid;
+    }
+
+    // --- COLLECTION PATH MATCHES ---
+    match /students/{studentId} {
+      allow create: if (
+        isSignedIn() &&
+        isValidId(studentId) &&
+        isValidStudent(incoming()) &&
+        incoming().id == studentId
+      );
+
+      allow read, get, list: if (
+        isSignedIn() &&
+        isValidId(studentId) &&
+        isOwner(existing().ownerUid)
+      );
+
+      allow update: if (
+        isSignedIn() &&
+        isValidId(studentId) &&
+        isOwner(existing().ownerUid) &&
+        isValidStudent(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().ownerUid == existing().ownerUid
+      );
+
+      allow delete: if false;
+
+      // Progress Completion Records (Subcollection of students)
+      match /progress/{progressId} {
+        allow create: if (
+          isSignedIn() &&
+          isValidId(studentId) &&
+          isValidId(progressId) &&
+          exists(/databases/$(database)/documents/students/$(studentId)) &&
+          get(/databases/$(database)/documents/students/$(studentId)).data.ownerUid == request.auth.uid &&
+          isValidProgress(incoming()) &&
+          incoming().id == progressId &&
+          incoming().studentId == studentId
+        );
+
+        allow read, get, list: if (
+          isSignedIn() &&
+          isValidId(studentId) &&
+          isValidId(progressId) &&
+          isOwner(existing().ownerUid)
+        );
+
+        allow update, delete: if false;
+      }
+    }
+  }
+}

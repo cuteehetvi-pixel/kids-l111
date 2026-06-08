@@ -1,0 +1,6 @@
+{
+  "name": "KidQuest Explorer",
+  "description": "KidQuest Explorer is a premium, space-themed learning and adventure application for kids aged 3-10, featuring 25 interactive courses, quizzes, puzzles, math matching, and Parent Controls with full progress tracking.",
+  "requestFramePermissions": ["camera", "microphone", "geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

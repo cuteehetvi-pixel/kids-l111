@@ -1,0 +1,118 @@
+{
+  "entities": {
+    "Student": {
+      "title": "Student Profile",
+      "description": "Represents a student profile using the application.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique student identifier"
+        },
+        "name": {
+          "type": "string",
+          "description": "Student nickname"
+        },
+        "avatar": {
+          "type": "string",
+          "description": "Emoji avatar character"
+        },
+        "passcode": {
+          "type": "string",
+          "description": "4-digit login passcode"
+        },
+        "parentPin": {
+          "type": "string",
+          "description": "4-digit parent administrative controls PIN"
+        },
+        "stars": {
+          "type": "number",
+          "description": "Number of stars collected"
+        },
+        "coins": {
+          "type": "number",
+          "description": "Number of coins collected"
+        },
+        "streak": {
+          "type": "number",
+          "description": "Current learning daily streak"
+        },
+        "screenTimeConsumed": {
+          "type": "number",
+          "description": "Screen time consumed in seconds for the current day"
+        },
+        "screenTimeLimit": {
+          "type": "number",
+          "description": "Daily screen time limit in minutes (0 = unlimited)"
+        },
+        "lastActive": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO timestamp of last activity"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO timestamp of account creation"
+        }
+      },
+      "required": ["id", "name", "avatar", "passcode", "parentPin", "stars", "coins", "streak", "screenTimeConsumed", "screenTimeLimit", "lastActive", "createdAt"]
+    },
+    "ProgressLog": {
+      "title": "Student Progress Log",
+      "description": "Represents an activity completion progress log written by a student.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique log ID"
+        },
+        "studentId": {
+          "type": "string",
+          "description": "Associated student identifier"
+        },
+        "moduleName": {
+          "type": "string",
+          "description": "Name of the completed module"
+        },
+        "activityType": {
+          "type": "string",
+          "enum": ["lesson", "quiz", "game"],
+          "description": "Type of educational activity"
+        },
+        "score": {
+          "type": "number",
+          "description": "Score achieved"
+        },
+        "maxScore": {
+          "type": "number",
+          "description": "Maximum possible score"
+        },
+        "timeSpent": {
+          "type": "number",
+          "description": "Time spent in seconds"
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "Whether activity was passed successfully"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO timestamp of progress log submission"
+        }
+      },
+      "required": ["id", "studentId", "moduleName", "activityType", "score", "maxScore", "timeSpent", "completed", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/students/{studentId}": {
+      "schema": "Student",
+      "description": "User profiles for space cadet students"
+    },
+    "/students/{studentId}/progress/{progressId}": {
+      "schema": "ProgressLog",
+      "description": "Detailed progress logging for completed lessons and quizzes"
+    }
+  }
+}
